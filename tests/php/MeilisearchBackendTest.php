@@ -108,6 +108,22 @@ class MeilisearchBackendTest extends SapphireTest
         $this->assertCount(0, $backend->suggest(''), 'empty terms = no suggestions');
     }
 
+    public function testPushSettingsSendsSynonymsAsAnObjectAlsoWhenEmpty(): void
+    {
+        $fake = new FakeMeiliClient();
+        (new MeilisearchBackend())->setClient($fake)->pushSettings();
+        $this->assertStringContainsString('"synonyms":{}', (string) json_encode($fake->settings));
+
+        $config = SiteConfig::current_site_config();
+        $config->SearchSynonyms = 'sofa, couch';
+        $config->write();
+        (new MeilisearchBackend())->setClient($fake)->pushSettings();
+        $this->assertStringContainsString(
+            '"synonyms":{"sofa":["couch"],"couch":["sofa"]}',
+            (string) json_encode($fake->settings)
+        );
+    }
+
     public function testPushSettingsIncludesShortWordTypoTolerance(): void
     {
         $fake = new FakeMeiliClient();

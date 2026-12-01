@@ -148,7 +148,8 @@ class MeilisearchBackend implements SearchBackend
         $this->client()->updateSettings([
             'searchableAttributes' => array_values((array) self::config()->get('searchable_attributes')),
             'displayedAttributes' => ['id'],
-            'synonyms' => $this->synonyms(),
+            // An object, also when empty: Meilisearch rejects an empty list ([]) for synonyms.
+            'synonyms' => (object) $this->synonyms(),
             'typoTolerance' => $this->typoTolerance(),
         ]);
     }

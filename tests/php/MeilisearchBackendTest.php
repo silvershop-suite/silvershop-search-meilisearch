@@ -8,12 +8,21 @@ use SilverShop\Search\Query\SearchQuery;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\SiteConfig\SiteConfig;
+use SilverStripe\Versioned\Versioned;
 
 class MeilisearchBackendTest extends SapphireTest
 {
     protected $usesDatabase = true;
 
     protected static bool $use_draft_site = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The tests write draft products: search as the administrator SapphireTest logs in, previewing the draft site
+        // (a visitor finds only published products).
+        Versioned::set_stage(Versioned::DRAFT);
+    }
 
     public function testDocumentShapeStripsTagsAndCastsPrice(): void
     {
@@ -163,5 +172,25 @@ class MeilisearchBackendTest extends SapphireTest
         $this->assertTrue($backend->supportsTypoTolerance());
         $this->assertTrue($backend->supportsSynonyms());
         $this->assertTrue($backend->supportsInstant());
+    }
+
+    public function testProductsHiddenFromSearchAreNotFoundNorIndexed(): void
+    {
+        $shown = Product::create(['Title' => 'Shown', 'BasePrice' => 1]);
+        $shown->write();
+        $hidden = Product::create(['Title' => 'Hidden', 'BasePrice' => 1, 'ShowInSearch' => false]);
+        $hidden->write();
+
+        // The engine still has the hidden product (indexed before it was unticked): the query leaves it out.
+        $backend = (new MeilisearchBackend())->setClient(new FakeMeiliClient([['id' => $hidden->ID], ['id' => $shown->ID]]));
+        $this->assertSame([$shown->ID], $backend->query(new SearchQuery(terms: 'x'))->hits->column('ID'));
+        $this->assertSame([$shown->ID], $backend->suggest('x')->column('ID'));
+
+        // Indexing drops it from the engine instead of adding it.
+        $fake = new FakeMeiliClient();
+        (new MeilisearchBackend())->setClient($fake)->index(ArrayList::create([$shown, $hidden]));
+        $this->assertCount(1, $fake->added);
+        $this->assertSame($shown->ID, $fake->added[0]['id']);
+        $this->assertContains((int) $hidden->ID, $fake->deleted);
     }
 }

@@ -19,7 +19,7 @@
         "silverstripe/framework": "^6.0",
         "silverstripe/cms": "^6.0",
         "silvershop/core": "^6",
-        "silvershop-suite/search": "^1.7",
+        "silvershop-suite/search": "^1.8",
         "guzzlehttp/guzzle": "^7"
     },
     "require-dev": {

@@ -6,7 +6,7 @@ search, as a drop-in replacement for the built-in database backend.
 
 ## Requirements
 
-- `silvershop-suite/search` `^1` (the search framework)
+- `silvershop-suite/search` `^1.8` (the search framework)
 - A reachable **Meilisearch** server (self-hosted — a single binary)
 
 ## Running Meilisearch
@@ -91,6 +91,10 @@ Run `dev/build?flush=1` first so the config + extension load.
   `BasePrice` / `CreatedTimestamp` / `Title` (sortable). You get typo-tolerance, relevance ranking and instant-search
   speed out of the box — the gaps the DB backend has.
 - A search-engine outage never blocks publishing (sync is guarded); run the reindex task to repair any drift.
+- A product unticked for **Show in search?** is dropped from the index when it is published. Every
+  query (results, facets and instant search) keeps only what the visitor may find: published, "Show in search?" ticked
+  and viewable by them (`canView()`). The price sort uses what the customer pays (lowest variation price, else the base
+  price).
 
 ## Facets
 
